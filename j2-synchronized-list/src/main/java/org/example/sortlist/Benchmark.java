@@ -12,7 +12,7 @@ public final class Benchmark {
 
         System.out.println("type,threads,elapsed_ms,steps,ideal_steps");
 
-        for (final int count : new int[]{1, 2, 10}) {
+        for (final int count : new int[]{1, 2, 4}) {
             measure("linked", new LinkedStringList(), size, count, between, inside, duration);
             measure("array", new ArrayStringList(), size, count, between, inside, duration);
         }

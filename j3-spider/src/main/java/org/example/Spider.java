@@ -1,5 +1,8 @@
 package org.example;
 
+import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -10,18 +13,18 @@ public class Spider implements AutoCloseable {
     private final ResponseFetcher fetcher;
     private final ExecutorService executor;
     private final Set<String> visited;
-    private final Set<String> messages;
+    private final List<String> messages;
     private final Phaser phaser;
 
     public Spider(ResponseFetcher fetcher) {
         this.fetcher = fetcher;
         this.executor = Executors.newVirtualThreadPerTaskExecutor();
         this.visited = ConcurrentHashMap.newKeySet();
-        this.messages = ConcurrentHashMap.newKeySet();
+        this.messages = Collections.synchronizedList(new ArrayList<>());
         this.phaser = new Phaser(1);
     }
 
-    public Set<String> crawl(String startPath) {
+    public List<String> crawl(String startPath) {
         phaser.register();
         executor.submit(() -> process(startPath));
         phaser.arriveAndAwaitAdvance();
@@ -30,21 +33,19 @@ public class Spider implements AutoCloseable {
 
     private void process(String path) {
         try {
-            String normalized = path.startsWith("/") ? path : "/" + path;
-            if (!visited.add(normalized)) return;
+            if (!visited.add(path)) return;
 
-            Response page = fetcher.fetch(normalized);
-            messages.add(page.message());
+            Response response = fetcher.fetch(path);
+            messages.add(response.message());
 
-            for (String successor : page.successors()) {
-                String child = successor.startsWith("/") ? successor : "/" + successor;
+            for (String child : response.successors()) {
                 if (!visited.contains(child)) {
                     phaser.register();
                     executor.submit(() -> process(child));
                 }
             }
         } catch (Exception e) {
-            System.err.println("Failed to process " + path + ": " + e);
+            System.err.println("Ошибка с " + path + ": " + e);
         } finally {
             phaser.arriveAndDeregister();
         }

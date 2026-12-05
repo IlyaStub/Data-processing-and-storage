@@ -48,8 +48,8 @@ public class ResponseFetcher {
     }
 
     private Response fetchOnce(String path) throws IOException, InterruptedException {
-        String normalizedPath = path.startsWith("/") ? path : "/" + path;
-        URI uri = URI.create(baseUrl + normalizedPath);
+        final String normalizedPath = path.startsWith("/") ? path : "/" + path;
+        final URI uri = URI.create(baseUrl + normalizedPath);
 
         requestsLimit.acquire();
         try {
